@@ -76,8 +76,10 @@ export async function extractReceiptData(
       };
 
   const message = await anthropic.messages.create({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: 1024,
+    model: "claude-sonnet-5-5",
+    // Thinking is always on and counts toward max_tokens; low effort keeps simple OCR cheap.
+    max_tokens: 16000,
+    output_config: { effort: "low" },
     messages: [
       {
         role: "user",
@@ -92,8 +94,9 @@ export async function extractReceiptData(
     ],
   });
 
+  // A thinking block precedes the text, so find the text block rather than reading content[0].
   const responseText =
-    message.content[0].type === "text" ? message.content[0].text : "";
+    message.content.find((b) => b.type === "text")?.text ?? "";
 
   // Parse JSON from the response, handling potential markdown code blocks
   const jsonMatch = responseText.match(/\{[\s\S]*\}/);
